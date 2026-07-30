@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      NUSHELL_VERSION: 0.114.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nushell
+        run: |
+          name="nu-${NUSHELL_VERSION}-x86_64-unknown-linux-gnu"
+          base="https://github.com/nushell/nushell/releases/download/${NUSHELL_VERSION}"
+          curl -fsSL "${base}/${name}.tar.gz" -o "/tmp/${name}.tar.gz"
+          curl -fsSL "${base}/SHA256SUMS" -o /tmp/SHA256SUMS
+          grep "  ${name}.tar.gz$" /tmp/SHA256SUMS > /tmp/NU_SHA256
+          cd /tmp
+          sha256sum -c NU_SHA256
+          tar -xzf "${name}.tar.gz"
+          sudo install -m 0755 "${name}/nu" /usr/local/bin/nu
+      - name: Check model, service, and frontend
+        run: make check
+
+  container:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --tag log-body-coercion-lab .
+      - name: Smoke test
+        run: |
+          docker run --detach --name lab --publish 8080:8080 log-body-coercion-lab
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8080/ > /tmp/index.html
+          curl --fail --silent \
+            'http://127.0.0.1:8080/api/simulate?mode=preserve' \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["summary"]["structured_coverage_percent"] == 100'
+          curl --fail --silent \
+            'http://127.0.0.1:8080/api/telemetry?mode=stringify' \
+            | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin)["log"]["body"], str)'
+      - name: Container logs
+        if: failure()
+        run: docker logs lab

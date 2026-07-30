@@ -1,0 +1,7 @@
+*.nu linguist-detectable=true
+public/** linguist-vendored
+service/** linguist-vendored
+tests/** linguist-vendored
+Dockerfile linguist-vendored
+*.yaml linguist-vendored
+Makefile linguist-vendored

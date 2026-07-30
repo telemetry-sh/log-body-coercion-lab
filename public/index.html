@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="An interactive OpenTelemetry lab about structured log bodies being coerced into strings."
+    >
+    <title>Log Body Coercion Lab · telemetry.sh</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="https://telemetry.sh" aria-label="telemetry.sh home">
+        <span class="brand-mark" aria-hidden="true">t.</span>
+        <span>telemetry.sh</span>
+      </a>
+      <div class="topbar-meta">
+        <span>LOG BODY COERCION LAB</span>
+        <span class="runtime"><i aria-hidden="true"></i>NUSHELL MODEL</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">STRUCTURED LOGS / BODY SHAPE</p>
+          <h1>the payload arrived.<br><em>the shape didn’t.</em></h1>
+          <p class="lede">
+            A processor serializes an OpenTelemetry <code>Body</code> map into
+            an escaped JSON string. Every byte survives. Every nested query fails.
+          </p>
+        </div>
+        <div class="hero-readout" aria-live="polite">
+          <div class="radar" id="coverageRadar">
+            <div>
+              <strong id="heroCoverage">35%</strong>
+              <span>structured</span>
+            </div>
+          </div>
+          <div class="shape-status">
+            <span>BODY.TYPE</span>
+            <strong id="heroBodyType">STRING</strong>
+            <small id="heroVerdict">payload present, structure lost</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="workbench" aria-label="Simulation controls and results">
+        <aside class="controls">
+          <div class="section-label">
+            <span>01</span>
+            <h2>scenario</h2>
+          </div>
+
+          <label class="control" for="logsPerMinute">
+            <span>logs / minute</span>
+            <output id="logsPerMinuteValue" for="logsPerMinute">20,000</output>
+            <input
+              id="logsPerMinute"
+              type="range"
+              min="100"
+              max="100000"
+              step="100"
+              value="20000"
+            >
+          </label>
+
+          <label class="control" for="structuredPercent">
+            <span>affected rollout</span>
+            <output id="structuredPercentValue" for="structuredPercent">65%</output>
+            <input
+              id="structuredPercent"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="65"
+            >
+          </label>
+
+          <label class="control" for="fieldsPerEvent">
+            <span>fields / event</span>
+            <output id="fieldsPerEventValue" for="fieldsPerEvent">12</output>
+            <input
+              id="fieldsPerEvent"
+              type="range"
+              min="1"
+              max="40"
+              step="1"
+              value="12"
+            >
+          </label>
+
+          <fieldset class="mode-control">
+            <legend>pipeline contract</legend>
+            <div class="mode-grid" role="group" aria-label="Pipeline mode">
+              <button class="mode-button active" type="button" data-mode="stringify">
+                <span>broken</span>
+                stringify
+              </button>
+              <button class="mode-button" type="button" data-mode="preserve">
+                <span>repair a</span>
+                preserve
+              </button>
+              <button class="mode-button" type="button" data-mode="parse">
+                <span>repair b</span>
+                parse
+              </button>
+            </div>
+          </fieldset>
+
+          <p class="control-note">
+            Inputs are recomputed by <strong>Nushell</strong> on every change.
+          </p>
+        </aside>
+
+        <div class="results">
+          <div class="section-label">
+            <span>02</span>
+            <h2>shape scan</h2>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric metric-primary">
+              <span>structured coverage</span>
+              <strong id="coverageMetric">35%</strong>
+              <small>body.order.id remains addressable</small>
+            </article>
+            <article class="metric">
+              <span>query misses / min</span>
+              <strong id="missesMetric">13,000</strong>
+              <small>events invisible to nested filters</small>
+            </article>
+            <article class="metric">
+              <span>escaped overhead / min</span>
+              <strong id="growthMetric">787 KiB</strong>
+              <small>quotes, slashes, and delimiters</small>
+            </article>
+            <article class="metric">
+              <span>reparse cpu / min</span>
+              <strong id="cpuMetric">546 ms</strong>
+              <small>estimated downstream recovery cost</small>
+            </article>
+          </div>
+
+          <article class="pipeline-card">
+            <header>
+              <div>
+                <span class="kicker">TYPE JOURNEY</span>
+                <h3>one event, three stages</h3>
+              </div>
+              <code>body.order.id → "ord_7M4"</code>
+            </header>
+            <ol class="pipeline" id="pipeline">
+              <li>
+                <span>application</span>
+                <strong>MAP</strong>
+                <small>structured event emitted</small>
+              </li>
+              <li class="broken">
+                <span>processor</span>
+                <strong>STRING</strong>
+                <small>to_json_string(body)</small>
+              </li>
+              <li class="broken">
+                <span>backend</span>
+                <strong>STRING</strong>
+                <small>order.id hidden inside a string</small>
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <section class="evidence">
+        <div class="section-label">
+          <span>03</span>
+          <h2>same payload, different affordance</h2>
+        </div>
+        <div class="specimen-grid">
+          <article class="specimen good">
+            <header>
+              <div>
+                <span class="type-dot" aria-hidden="true"></span>
+                <strong>ANYVALUE / MAP</strong>
+              </div>
+              <span>queryable</span>
+            </header>
+            <pre id="structuredSpecimen" tabindex="0"></pre>
+            <footer>
+              <code>body.order.id</code>
+              <strong>"ord_7M4"</strong>
+            </footer>
+          </article>
+          <article class="specimen bad">
+            <header>
+              <div>
+                <span class="type-dot" aria-hidden="true"></span>
+                <strong>ANYVALUE / STRING</strong>
+              </div>
+              <span>opaque</span>
+            </header>
+            <pre id="stringSpecimen" tabindex="0"></pre>
+            <footer>
+              <code>body.order.id</code>
+              <strong>NULL</strong>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <section class="investigation">
+        <div class="investigation-copy">
+          <div class="section-label">
+            <span>04</span>
+            <h2>investigate in telemetry.sh</h2>
+          </div>
+          <p>
+            A volume chart says nothing was dropped. Type-aware queries expose
+            the cohort where structure vanished and connect it to the processor rollout.
+          </p>
+          <a href="https://telemetry.sh">Explore telemetry.sh <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="query-list" id="queryList" aria-label="Investigation queries"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>OpenTelemetry’s log body is an <strong>AnyValue</strong>. Preserve the value, not just its printout.</p>
+      <a href="https://github.com/telemetry-sh/log-body-coercion-lab">source on github ↗</a>
+    </footer>
+  </body>
+</html>

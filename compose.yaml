@@ -1,0 +1,11 @@
+services:
+  lab:
+    build: .
+    ports:
+      - "8080:8080"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
