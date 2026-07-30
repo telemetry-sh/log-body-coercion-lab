@@ -54,4 +54,7 @@ jobs:
             | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin)["log"]["body"], str)'
       - name: Container logs
         if: failure()
-        run: docker logs lab
+        run: |
+          if docker container inspect lab >/dev/null 2>&1; then
+            docker logs lab
+          fi

@@ -4,7 +4,7 @@ ARG TARGETARCH
 ARG NUSHELL_VERSION=0.114.1
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl nodejs \
+    && apt-get install -y --no-install-recommends ca-certificates curl make nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
